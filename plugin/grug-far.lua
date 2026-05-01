@@ -63,3 +63,20 @@ end, {
   range = true,
   complete = cmd_complete('GrugFarWithin'),
 })
+
+vim.api.nvim_create_user_command('GrugFarReplace', function(params)
+  local fargs = params.fargs
+  if #fargs < 2 then
+    vim.notify('GrugFarReplace requires at least search and replacement arguments', vim.log.levels.ERROR)
+    return
+  end
+  require('grug-far').headless_replace({
+    prefills = {
+      search = fargs[1],
+      replacement = fargs[2],
+      paths = fargs[3],
+      filesFilter = fargs[4],
+      flags = fargs[5],
+    }
+  })
+end, { nargs = '*' })

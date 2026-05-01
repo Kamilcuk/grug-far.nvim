@@ -30,10 +30,11 @@ local function getActionMessage(err, count, total, time, reportDuration)
 end
 
 --- performs replace
----@param params { buf: integer, context: grug.far.Context }
+---@param params { buf: integer, context: grug.far.Context, on_done?: fun(status: string, errorMessage?: string) }
 local function replace(params)
   local buf = params.buf
   local context = params.context
+  local on_done = params.on_done
   local state = context.state
   local filesCount = 0
   local filesTotal = 0
@@ -41,11 +42,17 @@ local function replace(params)
 
   if tasks.hasActiveTasksWithType(context, 'replace') then
     vim.notify('grug-far: replace already in progress', vim.log.levels.INFO)
+    if on_done then
+      on_done('error', 'replace already in progress')
+    end
     return
   end
 
   if tasks.hasActiveTasksWithType(context, 'sync') then
     vim.notify('grug-far: sync in progress', vim.log.levels.INFO)
+    if on_done then
+      on_done('error', 'sync in progress')
+    end
     return
   end
 
@@ -104,6 +111,9 @@ local function replace(params)
       renderResultsHeader(buf, context)
       if wasAborted then
         tasks.finishTask(context, task)
+        if on_done then
+          on_done('aborted')
+        end
         return
       end
 
@@ -114,6 +124,9 @@ local function replace(params)
         history.addHistoryEntry(context, buf)
       end
       tasks.finishTask(context, task)
+      if on_done then
+        on_done(status, errorMessage)
+      end
     end
   )
 

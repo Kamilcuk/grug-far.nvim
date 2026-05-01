@@ -41,6 +41,9 @@ grug_far.defaultOptions = {
   -- max number of parallel replacements tasks
   maxWorkers = 4,
 
+  -- whether to run in headless mode (no window created)
+  headless = false,
+
   -- ripgrep executable to use, can be a different path if you need to configure
   -- deprecated, please use engines.ripgrep.path
   rgPath = 'rg',

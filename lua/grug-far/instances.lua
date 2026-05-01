@@ -173,6 +173,10 @@ end
 function inst:ensure_open()
   self:_ensure_valid()
 
+  if self._context.options.headless then
+    return
+  end
+
   if not self:is_open() then
     -- toggle it on
     local win = require('grug-far')._createWindow(self._context)
@@ -187,10 +191,12 @@ function inst:help()
   require('grug-far.actions.help')(self._params)
 end
 
---- perform replace
-function inst:replace()
+--- performs replace
+---@param on_done? fun(status: string, errorMessage?: string)
+function inst:replace(on_done)
   self:ensure_open()
-  require('grug-far.actions.replace')(self._params)
+  local params = vim.tbl_extend('force', self._params, { on_done = on_done })
+  require('grug-far.actions.replace')(params)
 end
 
 --- perform sync all

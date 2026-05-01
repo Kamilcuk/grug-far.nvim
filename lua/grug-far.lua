@@ -293,14 +293,21 @@ function grug_far._open_internal(options, params)
     )
   end
 
-  local win = grug_far._createWindow(context)
+  local win
+  if not options.headless then
+    win = grug_far._createWindow(context)
+  end
   local buf = vim.api.nvim_create_buf(not context.options.transient, true)
   -- bind buf to win immediately, so we can get correct win in buf relative event like FileType.
-  vim.api.nvim_win_set_buf(win, buf)
+  if win then
+    vim.api.nvim_win_set_buf(win, buf)
+  end
 
   local instance = instances.new(context, buf)
 
-  grug_far._setupWindow(context, win, buf)
+  if win then
+    grug_far._setupWindow(context, win, buf)
+  end
   setupCleanup(buf, context)
   instances.add_instance(options.instanceName, instance)
 
@@ -324,6 +331,28 @@ function grug_far.with_visual_selection(options)
   local resolvedOpts = opts.with_defaults(options or {}, opts.getGlobalOptions())
   local visual_selection_info = require('grug-far.utils').get_current_visual_selection_info()
   return grug_far._open_internal(resolvedOpts, { visual_selection_info = visual_selection_info })
+end
+
+--- performs a headless replace with given overrides
+---@param options? grug.far.OptionsOverride partial override of |grug_far.defaultOptions|
+---@param on_done? fun(status: string, errorMessage?: string)
+---@return grug.far.Instance instance
+function grug_far.headless_replace(options, on_done)
+  local opts = require('grug-far.opts')
+  local resolvedOpts = opts.with_defaults(options or {}, opts.getGlobalOptions())
+  resolvedOpts.headless = true
+  resolvedOpts.transient = true
+
+  local inst = grug_far.open(resolvedOpts)
+  inst:when_ready(function()
+    inst:replace(function(status, errorMessage)
+      vim.api.nvim_buf_delete(inst:get_buf(), { force = true })
+      if on_done then
+        on_done(status, errorMessage)
+      end
+    end)
+  end)
+  return inst
 end
 
 --- gets the current visual selection as a string array of lines
